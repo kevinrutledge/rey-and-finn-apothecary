@@ -1,52 +1,93 @@
 # Rey & Finn's Apothecary
 
-Rey & Finn's Apothecary simulates a local fantasy potion shop that combines SQLite WAL concurrency, GAAP perpetual inventory accounting, a Medallion analytics pipeline inside SQLite, online ML policies that adapt across shifting seasons, a guarded local MCP server, and a React 19 storefront with two miniature dachshunds on their doggy beds.
+A local fantasy potion shop workbench combining SQLite WAL concurrency, GAAP perpetual inventory accounting, an embedded Medallion analytics pipeline, online ML adaptation across shifting seasons, a guarded stdio MCP server, and a React 19 storefront featuring two miniature dachshunds.
 
 ![Rey & Finn's Apothecary dispensary floor](frontend/public/art/shop-floor.png)
 
-Rey (a compact smooth black and tan dapple miniature dachshund) watches the doorway crates from her left bed while Finn (a longer classic smooth red miniature dachshund) keeps watch by the hearth beside the counter. Every barrel purchase, brew batch, storage expansion, SKU write-off, and adventurer checkout commits in D&D 5e integer copper minor units (`1 gp = 100 cp`) to an immutable SQLite WAL ledger under `BEGIN IMMEDIATE`, posting balanced debit and credit entries that sum to zero and verifying idempotency keys against a SHA-256 hash of each request payload.
+Rey (a compact smooth black and tan dapple miniature dachshund) watches the doorway crates from her left bed while Finn (a longer classic smooth red miniature dachshund) keeps watch by the hearth beside the counter.
 
-## System Overview
+Every barrel purchase, brew batch, storage expansion, SKU write-off, and checkout commits in integer D&D 5e copper (`1 gp = 100 cp`) to an immutable SQLite WAL ledger with balanced debit and credit entries and SHA-256 request payload hashing for idempotency.
 
-| Discipline | Implemented Mechanism | Verified Result | Primary Modules |
-| --- | --- | --- | --- |
-| **Database & Concurrency** | SQLite WAL, `BEGIN IMMEDIATE` writers, `BEGIN DEFERRED` MVCC read snapshots, jittered busy retries, and `request_hash` idempotency modeled on Stripe (`HTTP 409` on mismatch) | 0 oversells, 0 overdrafts, and 0 torn reads across five `threading.Barrier` storms (`BEGIN DEFERRED` control reproduces `SQLITE_BUSY_SNAPSHOT`) | [schema.sql](src/apothecary/schema.sql), [ledger.py](src/apothecary/ledger.py), [stress.py](src/apothecary/stress.py) |
-| **GAAP & Retail Finance** | Perpetual inventory MWAC in integer copper (`1 gp = 100 cp`), immutability triggers that reject updates and deletes, and pure SQL Trial Balance, P&L, Balance Sheet, and Direct and Indirect Cash Flow statements | 100% exact reconciliation across the GL, subledgers, balance sheet, and cash flow statements to the copper, plus exact `TWAI`, `DIO`, `CCC`, `GMROI`, and Lost GP computed from event timestamps | [ledger.py](src/apothecary/ledger.py), [analytics.py](src/apothecary/analytics.py) |
-| **Data Engineering** | Local SQLite Medallion (`Bronze -> Silver -> Gold`), Pydantic v2 row contracts, quarantine routing for malformed rows in `silver_quarantine`, and watermarked snapshot reads | Deterministic SHA-256 checksums across repeated rebuilds (`gold_sha256`) and 100% P&L reconciliation between Gold marts and the GL | [medallion.py](src/apothecary/medallion.py) |
-| **Data Science & ML Engineering** | 100 ml simplex preference drift across four seasons (Purists vs. Flexibles), Analytics OR baseline, Laplace GLM-TS (15 RBF anchors and Page-Hinkley resets), Monotonic HistGBDT-UCB (ADWIN), Continual PyTorch Ensemble, Model Registry, and Shadow Mode | `classical_glm_ts` reaches `220,843g` (`41.2 ml` L1, `89.63x` GMROI), and `neural_plastic` gains `+27,026g` and `7.53 ml` lower L1 error across Seasons 2 to 4 over `neural_naive` | [policies.py](src/apothecary/policies.py), [drift.py](src/apothecary/ml/drift.py), [online_models.py](src/apothecary/ml/online_models.py), [registry.py](src/apothecary/ml/registry.py) |
-| **AI Engineering (MCP & Evals)** | Local JSON-RPC 2.0 stdio MCP server exposing six read tools by default and one opt-in guarded write tool audited in SQLite `catalog_write_audit` | 100% pass across offline invariant evals (bounds rejection, write denial in default mode, 35% price step guard, and idempotent replay across restarts) | [mcp_server.py](src/apothecary/mcp_server.py), [scenarios.json](evals/scenarios.json) |
+## Engineering Highlights
+
+- **Database and concurrency:** Uses SQLite WAL with `BEGIN IMMEDIATE` writers, `BEGIN DEFERRED` MVCC read snapshots, jittered retries, and `request_hash` idempotency (`HTTP 409` on payload mismatch). Passes five `threading.Barrier` storms with 0 oversells, 0 overdrafts, and 0 torn reads while reproducing `SQLITE_BUSY_SNAPSHOT` on the `BEGIN DEFERRED` control.
+- **GAAP and retail finance:** Tracks perpetual inventory MWAC in integer copper (`1 gp = 100 cp`) behind immutability triggers. Computes exact Trial Balance, P&L, Balance Sheet, Direct and Indirect Cash Flow, `TWAI`, `DIO`, `CCC`, `GMROI`, and Lost GP directly in SQL.
+- **Data engineering:** Runs a local SQLite Medallion pipeline (`Bronze -> Silver -> Gold`) with Pydantic v2 row contracts, `silver_quarantine` routing for malformed records, watermarked snapshot reads, and deterministic `gold_sha256` checksums reconciled to the copper against the General Ledger.
+- **Data science and ML engineering:** Benchmarks seven policies across four shifting seasons on the 100 ml potion simplex (`classical_glm_ts` reaches `220,843g` and `89.63x` GMROI, while `neural_plastic` cuts Seasons 2 to 4 $`L_1`$ error by `7.53 ml` and adds `27,026g` over `neural_naive`), backed by a Model Registry keyed by content hash and gated Shadow Mode.
+- **AI engineering (MCP and evals):** Ships a local JSON-RPC 2.0 stdio MCP server with six read tools by default and one opt-in `--allow-writes` price tool audited in `catalog_write_audit`, verified offline by deterministic invariant evals.
 
 ## Architecture
 
-```
-React 19, TypeScript, and Vite (Illuminated Ledger Across Six Tabs and Animated 480x270 Canvas)
-        │  REST / JSON (Vite dev proxy or FastAPI static mount)
-        ▼
-FastAPI API (`api.py`), CLI (`cli.py`), and Local stdio MCP Server (`mcp_server.py`)
-        ├── ApothecaryLedger (`ledger.py`, `schema.sql`, `stress.py`, `analytics.py`)
-        │     GAAP perpetual inventory MWAC in integer copper (1 gp = 100 cp),
-        │     immutability triggers (inserts only), O(1) balance projections,
-        │     threading.Barrier WAL concurrency harness across five scenarios,
-        │     pure SQL financial statements, TWAI, DIO, CCC, GMROI, and Lost GP
-        ├── Local Medallion Pipeline (`medallion.py`)
-        │     Bronze (immutable journal, visit, and demand events) ->
-        │     Silver (Pydantic v2 row contracts and silver_quarantine for bad rows) ->
-        │     Gold (daily P&L, SKU velocity, class telemetry, watermarked SHA-256 rebuilds)
-        └── World, Dogs, and Online ML (`world.py`, `dogs.py`, `policies.py`, `ml/*`)
-              100 ml preference drift across four seasons (Purists vs. Flexibles, MNL choice),
-              Analytics OR baseline, Discounted Laplace GLM-TS (15 RBF anchors and Page-Hinkley),
-              Monotonic HistGBDT-UCB (ADWIN), Continual PyTorch Ensemble,
-              Model Registry keyed by content hash, and gated Shadow Mode
+```mermaid
+flowchart TD
+    UI["React 19 + TypeScript UI (6 Tabs + 480x270 Canvas)"]
+    API["FastAPI (api.py) / CLI (cli.py) / stdio MCP (mcp_server.py)"]
+    LEDGER["GAAP Ledger & WAL Stress (ledger.py, schema.sql, stress.py, analytics.py)"]
+    MEDALLION["SQLite Medallion Pipeline (medallion.py)"]
+    ML["World, Dogs & Online ML (world.py, dogs.py, policies.py, ml/)"]
+
+    UI -->|REST / JSON| API
+    API --> LEDGER
+    API --> MEDALLION
+    API --> ML
+    LEDGER -->|Bronze events| MEDALLION
+    ML -->|Locked transactions| LEDGER
 ```
 
-- [docs/architecture.md](docs/architecture.md) covers the GAAP copper schema, MVCC snapshot isolation, request payload hashing for idempotency, the WAL stress harness, Medallion contracts, MCP guardrails, and architectural trade-offs.
-- [docs/ml-methodology.md](docs/ml-methodology.md) covers the discovery benchmark across four shifting seasons, the neural plasticity ablation, Season 4 calibration, and shadow promotion gates.
+### Repository Layout
 
-## Online Preference Discovery Across Four Seasons (5 Seeds, 95% t CI)
+```text
+rey-and-finn-apothecary/
+├── src/apothecary/
+│   ├── schema.sql               # Integer copper GAAP schema, triggers, and indexes
+│   ├── ledger.py                # SQLite WAL transactions, MWAC, and idempotency hashing
+│   ├── stress.py                # threading.Barrier concurrency harness (5 scenarios)
+│   ├── analytics.py             # Pure SQL financial statements, TWAI, DIO, CCC, GMROI
+│   ├── medallion.py             # Local Bronze -> Silver -> Gold pipeline and watermarks
+│   ├── world.py                 # Seasonal simplex demand and Purist/Flexible MNL choice
+│   ├── dogs.py                  # Rey & Finn state machine and room animations
+│   ├── policies.py              # Shared (s, S) controller, baselines, and policy loop
+│   ├── simulator.py             # Tick engine bridging world demand and GAAP ledger
+│   ├── api.py                   # FastAPI app factory (uvicorn --factory) and RLock runtime
+│   ├── cli.py                   # CLI for serve, stress-test, analytics, benchmarks, MCP
+│   ├── mcp_server.py            # Local stdio MCP server (read-only default, audited writes)
+│   └── ml/
+│       ├── drift.py             # Page-Hinkley, ADWIN, PSI, and rolling ECE monitors
+│       ├── online_models.py     # Discounted Laplace GLM-TS, Monotonic HistGBDT, PyTorch
+│       ├── models.py            # Offline Season 4 pricing models and pinball loss
+│       ├── dataset.py           # Temporal Season 1 to 4 feature generation
+│       ├── registry.py          # ModelManifest store keyed by content hash and shadow mode
+│       └── benchmark.py         # Online and stationary benchmark runner across seeds
+├── frontend/
+│   └── src/
+│       ├── App.tsx              # Illuminated Ledger layout across six tabs
+│       ├── api.ts               # Typed REST client
+│       └── components/          # ShopScene, Orders, Ledger, BusinessData, Arena, Stress
+├── evals/
+│   └── scenarios.json           # Offline MCP guardrail and invariant eval suite
+├── results/
+│   ├── online_adaptation_summary.json  # Committed online benchmark metrics (5 seeds)
+│   └── benchmark_summary.json          # Committed Season 4 stationary benchmark metrics
+├── scripts/
+│   └── build_shop_art.py        # Deterministic lossless PNG-8 asset pipeline
+├── docs/
+│   ├── architecture.md          # Ledger, WAL isolation, Medallion, and MCP design spec
+│   └── ml-methodology.md        # Online adaptation, plasticity ablation, and calibration
+└── tests/                       # Pytest suites (ledger, WAL, Medallion, ML, MCP, docs)
+```
 
-All adaptive learners and baselines start blind from the same neutral catalog of six simplex SKUs with `100g` in starting cash and a cap of six active SKUs. `seasonal_oracle` establishes the upper bound using the true seasonal targets, while `static_heuristic` establishes the lower bound with fixed `62g` prices and brewing that fills all available shelf capacity. Every adaptive policy (`analytics_heuristic`, `classical_glm_ts`, `classical_gbdt_ucb`, `neural_naive`, `neural_plastic`) runs Newsvendor `(s, S)` inventory control driven by recent demand and applies clearance markdowns before retiring a SKU. Results come from `uv run apothecary online-benchmark` ([online_adaptation_summary.json](results/online_adaptation_summary.json), NumPy `2.5.5`, scikit-learn `1.10.0`, PyTorch `2.16.0`, seeds `0..4`, `1,344` ticks across four seasons).
+- See [docs/architecture.md](docs/architecture.md) for the GAAP copper schema, MVCC isolation, request hashing, WAL harness, Medallion contracts, and trade-offs.
+- See [docs/ml-methodology.md](docs/ml-methodology.md) for the discovery benchmark across four seasons, plasticity ablation, calibration, and shadow promotion gates.
 
-| Policy | Ending Gold (95% t CI) | Mean L1 (ml) | Purist L1 | Flex L1 | Discovery % | TTD (ticks) | GMROI | Brier | ECE | Invariants |
+## Online Preference Discovery (5 Seeds, 95% t CI)
+
+All adaptive policies start blind from the same six neutral simplex SKUs, `100g` in starting cash, and a cap of six active SKUs.
+
+- **Bounds:** `static_heuristic` fixes prices at `62g` and fills shelf capacity as the lower bound, while `seasonal_oracle` knows each season's true class targets as the upper bound.
+- **Shared inventory control:** Every adaptive learner uses Newsvendor `(s, S)` bottling sized to trailing demand and applies clearance markdowns before SKU retirement.
+- **Reproducibility:** Generated via `uv run apothecary online-benchmark` ([online_adaptation_summary.json](results/online_adaptation_summary.json), NumPy `2.5.5`, scikit-learn `1.10.0`, PyTorch `2.16.0`, seeds `0..4`, `1,344` ticks across four seasons).
+
+| Policy | Ending Gold (95% t CI) | Mean $`L_1`$ (ml) | Purist $`L_1`$ | Flex $`L_1`$ | Discovery % | TTD (ticks) | GMROI | Brier | ECE | Invariants |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `static_heuristic` | 4,840g (3,692g to 5,988g) | 51.7 | 50.8 | 52.5 | 12.5% | 294 | 4.16x | 0.250 | 0.061 | 100% |
 | `analytics_heuristic` | 156,067g (145,491g to 166,643g) | 49.8 | 49.0 | 50.6 | 21.7% | 274 | 65.60x | 0.062 | 0.058 | 100% |
@@ -56,11 +97,11 @@ All adaptive learners and baselines start blind from the same neutral catalog of
 | `classical_glm_ts` | 220,843g (202,380g to 239,306g) | 41.2 | 45.2 | 37.2 | 40.8% | 224 | 89.63x | 0.101 | 0.123 | 100% |
 | `seasonal_oracle` | 420,830g (413,071g to 428,590g) | 0.0 | 0.0 | 0.0 | 100.0% | 0 | 150.92x | 0.090 | 0.217 | 100% |
 
-Five seeds of the online benchmark yield three main results:
+Key findings across the five seeds:
 
-1. **Structured classical ML earns the most cumulative profit when samples per season are scarce.** `classical_glm_ts` places 15 barycentric $L_1$-RBF anchors on the simplex, updates a discounted Laplace logistic posterior, and resets on Page-Hinkley alarms to reach `220,843g`, `41.2 ml` mean $L_1$ error, and `89.63x` GMROI without excessive exploration.
-2. **Plasticity regularization restores online neural adaptation after seasonal shifts.** Without plasticity controls, `neural_naive` degrades to `59.16 ml` mean $L_1$ across Seasons 2 to 4 and finishes near the Operations Research baseline (`analytics_heuristic`). Adding L2-Init regenerative regularization, Shrink and Perturb with AdamW moment resets on drift, and gradient ascent over a softmax simplex parameterization (`neural_plastic`) cuts Seasons 2 to 4 $L_1$ error by `7.53 ml`, adds `27,026g` in ending gold, and reaches the fastest discovery time among nonoracle policies (`218` ticks, `47.5%` discovery).
-3. **Newsvendor inventory control driven by recent demand beats filling shelf capacity.** Replacing brewing that fills every open shelf slot with `(s, S)` reorder targets sized to recent sales velocity and clearance markdowns before SKU retirement lifts `analytics_heuristic` from `4,840g` (`static_heuristic`) to `156,067g` while keeping GAAP obsolete inventory write-offs low.
+1. **Structured classical ML wins cumulative profit when samples per season are scarce.** `classical_glm_ts` places 15 barycentric $`L_1`$-RBF anchors on the simplex, updates a discounted Laplace logistic posterior, and resets on Page-Hinkley alarms to reach `220,843g`, `41.2 ml` mean $`L_1`$ error, and `89.63x` GMROI.
+2. **Plasticity regularization restores online neural adaptation after regime shifts.** Adding L2-Init, Shrink and Perturb with AdamW moment resets on drift, and softmax simplex gradient ascent (`neural_plastic`) cuts Seasons 2 to 4 $`L_1`$ error by `7.53 ml`, adds `27,026g`, and reaches the fastest nonoracle discovery (`218` ticks, `47.5%`).
+3. **Newsvendor `(s, S)` inventory control outperforms filling shelf capacity.** Sizing brew batches to trailing sales velocity and marking down retiring SKUs lifts `analytics_heuristic` from `4,840g` to `156,067g` while keeping GAAP write-offs low.
 
 ## Held-Out Season 4 Stationary Benchmark (5 Seeds)
 
