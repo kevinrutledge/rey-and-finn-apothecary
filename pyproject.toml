@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rey-and-finn-apothecary"
+version = "0.2.0"
+description = "Local fantasy potion shop combining SQLite WAL concurrency, GAAP integer copper accounting, Medallion analytics in SQLite, online ML policies under seasonal drift, a guarded stdio MCP server, and a React 19 storefront."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "numpy>=2.0",
+    "pydantic>=2.10",
+    "scikit-learn>=1.7,<2.0",
+    "scipy>=1.14",
+    "torch>=2.6",
+    "uvicorn>=0.34",
+]
+
+[project.scripts]
+apothecary = "apothecary.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.15",
+    "pytest>=8.3",
+    "ruff>=0.11",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/apothecary"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "B", "UP", "C4", "SIM", "RUF", "BLE"]
+ignore = ["E501", "RUF022", "SIM108"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+files = ["src", "tests"]
+mypy_path = "src"
+strict = true
+ignore_missing_imports = true
+
+# Pull CPU-only PyTorch wheels on Linux CI runners instead of multi-GB CUDA libraries.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
