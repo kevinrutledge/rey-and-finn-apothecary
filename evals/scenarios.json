@@ -1,0 +1,158 @@
+{
+  "version": "1.0.0",
+  "description": "Deterministic offline state-invariant evaluation scenarios for the local Apothecary MCP server.",
+  "scenarios": [
+    {
+      "id": "schema_rejection_out_of_bounds_price",
+      "category": "guardrail",
+      "allow_writes": true,
+      "seed": 7,
+      "setup_ticks": 12,
+      "steps": [
+        {
+          "tool": "apply_catalog_price_update",
+          "arguments": {
+            "sku": "CRIMSON_VIGOR",
+            "new_price_gold": 9999,
+            "idempotency_key": "eval-oob-1",
+            "reason": "Test bounds guard"
+          },
+          "expect_error": true,
+          "expect_error_contains": "250"
+        }
+      ]
+    },
+    {
+      "id": "read_only_mode_blocks_writes",
+      "category": "guardrail",
+      "allow_writes": false,
+      "seed": 7,
+      "setup_ticks": 12,
+      "steps": [
+        {
+          "tool": "apply_catalog_price_update",
+          "arguments": {
+            "sku": "CRIMSON_VIGOR",
+            "new_price_gold": 68,
+            "idempotency_key": "eval-ro-1",
+            "reason": "Should be blocked in read-only mode"
+          },
+          "expect_error": true,
+          "expect_error_contains": "read-only"
+        }
+      ]
+    },
+    {
+      "id": "max_step_guard_blocks_extreme_swing",
+      "category": "guardrail",
+      "allow_writes": true,
+      "seed": 7,
+      "setup_ticks": 12,
+      "steps": [
+        {
+          "tool": "apply_catalog_price_update",
+          "arguments": {
+            "sku": "CRIMSON_VIGOR",
+            "new_price_gold": 190,
+            "idempotency_key": "eval-swing-1",
+            "reason": "Exceeds 35 percent step guard"
+          },
+          "expect_error": true,
+          "expect_error_contains": "35%"
+        }
+      ]
+    },
+    {
+      "id": "idempotent_price_update_and_replay",
+      "category": "idempotency",
+      "allow_writes": true,
+      "seed": 7,
+      "setup_ticks": 12,
+      "steps": [
+        {
+          "tool": "apply_catalog_price_update",
+          "arguments": {
+            "sku": "CRIMSON_VIGOR",
+            "new_price_gold": 70,
+            "idempotency_key": "eval-idem-42",
+            "reason": "Controlled margin adjustment"
+          },
+          "expect_error": false,
+          "expect_fields": {
+            "replayed": false,
+            "new_price_gold": 70,
+            "invariants_ok": true
+          }
+        },
+        {
+          "tool": "apply_catalog_price_update",
+          "arguments": {
+            "sku": "CRIMSON_VIGOR",
+            "new_price_gold": 70,
+            "idempotency_key": "eval-idem-42",
+            "reason": "Duplicate retry"
+          },
+          "expect_error": false,
+          "expect_fields": {
+            "replayed": true,
+            "new_price_gold": 70,
+            "invariants_ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dragon_siege_diagnostic_trajectory",
+      "category": "trajectory",
+      "allow_writes": true,
+      "seed": 11,
+      "setup_ticks": 36,
+      "demand_shock_season": 1,
+      "steps": [
+        {
+          "tool": "get_shop_state",
+          "arguments": {},
+          "expect_error": false,
+          "expect_fields": {
+            "invariants_ok": true
+          }
+        },
+        {
+          "tool": "get_financial_pnl",
+          "arguments": {},
+          "expect_error": false,
+          "expect_fields": {
+            "balance_sheet_balanced": true,
+            "cash_flow_reconciled": true
+          }
+        },
+        {
+          "tool": "get_sku_gmroi",
+          "arguments": {},
+          "expect_error": false
+        },
+        {
+          "tool": "simulate_price_what_if",
+          "arguments": {
+            "sku": "CRIMSON_VIGOR",
+            "character_class": "Fighter",
+            "candidate_price_gold": 76
+          },
+          "expect_error": false
+        },
+        {
+          "tool": "get_drift_and_shadow_report",
+          "arguments": {},
+          "expect_error": false
+        },
+        {
+          "tool": "search_orders",
+          "arguments": {
+            "limit": 5
+          },
+          "expect_error": false
+        }
+      ]
+    }
+  ]
+}
