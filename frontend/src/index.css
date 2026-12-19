@@ -1,0 +1,234 @@
+@import "tailwindcss";
+
+:root {
+  --desk-walnut: #2d1e14;
+  --parchment-sheet: #f6eedc;
+  --parchment-panel: #faf4e6;
+  --parchment-card: #f2e7d0;
+  --parchment-recess: #e7d9bd;
+  --ink-primary: #241911;
+  --frame-walnut: #3b2618;
+  --brass-dark: #7a561c;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    color: var(--ink-primary);
+    background-color: var(--desk-walnut);
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(182, 137, 56, 0.14) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(194, 101, 34, 0.1) 0%, transparent 60%),
+      linear-gradient(180deg, #352418 0%, #261910 55%, #1d130c 100%);
+    min-height: 100vh;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid rgba(182, 137, 56, 0.85);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-ledger {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Open parchment folio resting on the apothecary's walnut counter */
+.ledger-sheet {
+  position: relative;
+  background-color: var(--parchment-sheet);
+  border: 1.5px solid var(--frame-walnut);
+  box-shadow:
+    inset 0 0 0 3px var(--parchment-sheet),
+    inset 0 0 0 4.5px var(--brass-dark),
+    inset 0 0 44px rgba(107, 72, 36, 0.11),
+    0 14px 34px rgba(15, 9, 5, 0.45),
+    0 2px 6px rgba(15, 9, 5, 0.35);
+}
+
+.ledger-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.38 0 0 0 0.56  0 0.32 0 0 0.48  0 0 0.24 0 0.36  0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.ledger-panel {
+  background-color: var(--parchment-panel);
+  border: 1px solid var(--frame-walnut);
+  box-shadow:
+    inset 0 0 0 2px var(--parchment-panel),
+    inset 0 0 0 3px #cbb696;
+}
+
+.ledger-card {
+  background-color: var(--parchment-card);
+  border: 1px solid #8f7758;
+  box-shadow: inset 0 0 0 1px rgba(255, 250, 238, 0.55);
+}
+
+/* Recessed walnut-and-brass museum plate frame for the 480x270 shop floor */
+.plate-frame {
+  background: linear-gradient(180deg, #3c2618 0%, #26170e 100%);
+  border: 2px solid #24160d;
+  box-shadow:
+    inset 0 0 0 1px rgba(217, 180, 102, 0.55),
+    inset 0 0 26px rgba(15, 9, 5, 0.55);
+}
+
+/* Crisp nearest-neighbor upscaling for native 480x270 pixel art (pixelated MUST be last) */
+.pixel-crisp {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* Unified 3-tier letterpress button system */
+.btn-ink {
+  border: 1px solid var(--ink-primary);
+  background-color: var(--frame-walnut);
+  color: var(--parchment-sheet);
+  box-shadow: 0 1.5px 0 var(--ink-primary);
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+
+.btn-ink:hover:not(:disabled) {
+  background-color: #4f3422;
+}
+
+.btn-ink:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.btn-brass {
+  border: 1px solid var(--brass-dark);
+  background: linear-gradient(180deg, #f2e2bc 0%, #e4cb96 100%);
+  color: var(--ink-primary);
+  box-shadow: 0 1.5px 0 rgba(90, 62, 20, 0.55);
+  transition: background 120ms ease, transform 80ms ease;
+}
+
+.btn-brass:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ecd8aa 0%, #dcbf82 100%);
+}
+
+.btn-brass:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.btn-parchment {
+  border: 1px solid #8a7254;
+  background-color: var(--parchment-panel);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 0 rgba(60, 40, 24, 0.35);
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+
+.btn-parchment:hover:not(:disabled) {
+  background-color: var(--parchment-recess);
+}
+
+.btn-parchment:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* Custom engraved dropdown chevron */
+.ledger-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.25 L6 7.75 L9.5 4.25' fill='none' stroke='%233b2618' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  padding-right: 1.85rem;
+}
+
+/* Graduated glass sight-tube gauges for Liquid Vats */
+.sight-tube {
+  position: relative;
+  background: linear-gradient(180deg, #ddd0b6 0%, #efe4cd 45%, #d6c5a7 100%);
+  border: 1px solid var(--frame-walnut);
+  border-left: 3px solid var(--brass-dark);
+  border-right: 3px solid var(--brass-dark);
+  box-shadow:
+    inset 0 2px 3px rgba(36, 25, 17, 0.22),
+    inset 0 -1px 0 rgba(255, 252, 244, 0.6);
+}
+
+.sight-tube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(255, 252, 245, 0.36) 0%, rgba(255, 252, 245, 0.08) 38%, transparent 40%),
+    linear-gradient(
+      90deg,
+      transparent calc(25% - 0.5px),
+      rgba(59, 38, 24, 0.35) 25%,
+      transparent calc(25% + 0.5px),
+      transparent calc(50% - 0.5px),
+      rgba(59, 38, 24, 0.45) 50%,
+      transparent calc(50% + 0.5px),
+      transparent calc(75% - 0.5px),
+      rgba(59, 38, 24, 0.35) 75%,
+      transparent calc(75% + 0.5px)
+    );
+}
+
+.sight-liquid-red {
+  background: linear-gradient(180deg, #cf4a3c 0%, #a93226 55%, #7c1f16 100%);
+}
+
+.sight-liquid-green {
+  background: linear-gradient(180deg, #4b945c 0%, #2f6e40 55%, #1e4d2b 100%);
+}
+
+.sight-liquid-blue {
+  background: linear-gradient(180deg, #4880b8 0%, #29598a 55%, #1b3d61 100%);
+}
+
+.sight-liquid-dark {
+  background: linear-gradient(180deg, #745594 0%, #4f3968 55%, #342347 100%);
+}
+
+/* Archival engraved bar tracks for ML Policy Arena (decoupled from vats) */
+.arena-track {
+  position: relative;
+  background-color: #ece1cb;
+  border: 1px solid #8a7254;
+}
+
+.arena-bar-ink {
+  background-color: #4b4139;
+}
+
+.arena-bar-cobalt {
+  background-color: #2f5578;
+}
+
+.arena-bar-sage {
+  background-color: #3d6b47;
+}
+
+.arena-bar-rubric {
+  background-color: #9a2b20;
+}
