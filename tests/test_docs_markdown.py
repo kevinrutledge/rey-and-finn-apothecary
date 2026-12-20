@@ -36,6 +36,20 @@ BACKTICK_INLINE_MATH_RE = re.compile(r"\$`([^`\n]+?)`\$")
 # Markdown relative link pattern: [label](target) excluding http/https/mailto/anchor links.
 REL_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)#\s]+)\)")
 
+# Bare Markdown image syntax ![alt](src), disallowed for non-badge figures on GitHub.
+BARE_MD_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+
+# Centered HTML figure block with <img ...> and an italicized or figcaption label below.
+CENTERED_BLOCK_RE = re.compile(r"<(?:p|div)\s+align=\"center\"[^>]*>(.*?)</(?:p|div)>", re.DOTALL | re.IGNORECASE)
+HTML_IMG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+IMG_SRC_RE = re.compile(r'\bsrc="([^"]+)"')
+IMG_ALT_RE = re.compile(r'\balt="([^"]+)"')
+IMG_WIDTH_RE = re.compile(r'\bwidth="([^"]+)"')
+CAPTION_RE = re.compile(r"<(?:em|figcaption)\b[^>]*>.+?</(?:em|figcaption)>", re.DOTALL | re.IGNORECASE)
+
+# Badge URLs (CI/coverage/license shields) stay inline without figure captions.
+BADGE_URL_MARKERS = ("img.shields.io", "/actions/workflows/", "codecov.io")
+
 # Raw ASCII math expressions that should be rendered with LaTeX math notation instead.
 RAW_ASCII_MATH_PATTERNS = (
     re.compile(r"\b100\s*\*\s*softmax\("),
@@ -265,4 +279,63 @@ def test_markdown_relative_links_exist() -> None:
                 resolved = (path.parent / target).resolve()
                 if not resolved.exists():
                     missing.append(f"{path.relative_to(ROOT)}:{line_no}: broken link target {target!r}")
+        for match in HTML_IMG_RE.finditer(text):
+            src_match = IMG_SRC_RE.search(match.group(0))
+            if not src_match:
+                continue
+            src = src_match.group(1)
+            if src.startswith(("http://", "https://")):
+                continue
+            resolved = (path.parent / src).resolve()
+            if not resolved.exists():
+                missing.append(f"{path.relative_to(ROOT)}: broken img src {src!r}")
     assert not missing, "Broken relative Markdown links:\n" + "\n".join(missing)
+
+
+def test_markdown_figures_are_centered_with_captions() -> None:
+    """Require non-badge figures in README and docs to be centered with alt, width, and caption."""
+    violations: list[str] = []
+    for path in LAYOUT_DOCS:
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8")
+
+        for line_no, line in iter_non_code_lines(text):
+            for match in BARE_MD_IMAGE_RE.finditer(line):
+                src = match.group(2)
+                if any(marker in src for marker in BADGE_URL_MARKERS):
+                    continue
+                violations.append(
+                    f"{rel}:{line_no}: bare Markdown figure ({src}) must use <p align=\"center\"> with caption"
+                )
+
+        centered_spans = [m.span() for m in CENTERED_BLOCK_RE.finditer(text)]
+        for img_match in HTML_IMG_RE.finditer(text):
+            tag = img_match.group(0)
+            if any(marker in tag for marker in BADGE_URL_MARKERS):
+                continue
+            pos = img_match.start()
+            if not any(start <= pos <= end for start, end in centered_spans):
+                violations.append(f"{rel}: uncentered <img> tag must be wrapped in <p align=\"center\"> with caption")
+
+        for block_match in CENTERED_BLOCK_RE.finditer(text):
+            inner = block_match.group(1)
+            img_tags = HTML_IMG_RE.findall(inner)
+            if not img_tags:
+                continue
+            non_badge_imgs = [
+                tag
+                for tag in img_tags
+                if not any(marker in tag for marker in BADGE_URL_MARKERS)
+            ]
+            if not non_badge_imgs:
+                continue
+            for tag in non_badge_imgs:
+                if not IMG_ALT_RE.search(tag):
+                    violations.append(f"{rel}: centered figure <img> missing alt attribute")
+                if not IMG_WIDTH_RE.search(tag):
+                    violations.append(f"{rel}: centered figure <img> missing explicit width attribute")
+            if not CAPTION_RE.search(inner):
+                violations.append(f"{rel}: centered figure missing <em> or <figcaption> caption below image")
+
+    assert not violations, "Markdown figure layout violations:\n" + "\n".join(violations)
+

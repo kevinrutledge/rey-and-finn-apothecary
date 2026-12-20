@@ -2,7 +2,11 @@
 
 A local fantasy potion shop workbench combining SQLite WAL concurrency, GAAP perpetual inventory accounting, an embedded Medallion analytics pipeline, online ML adaptation across shifting seasons, a guarded stdio MCP server, and a React 19 storefront featuring two miniature dachshunds.
 
-![Rey & Finn's Apothecary dispensary floor](frontend/public/art/shop-floor.png)
+<p align="center">
+  <img src="frontend/public/art/shop-floor.png" alt="Rey and Finn's Apothecary dispensary floor with two miniature dachshunds on doggy beds" width="760" />
+  <br />
+  <em>Fig. 1. Pixel art dispensary floor with Rey watching the doorway crates on the left and Finn guarding the hearth beside the counter.</em>
+</p>
 
 Rey (a compact smooth black and tan dapple miniature dachshund) watches the doorway crates from her left bed while Finn (a longer classic smooth red miniature dachshund) keeps watch by the hearth beside the counter.
 
