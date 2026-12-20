@@ -49,7 +49,7 @@ The suite also compares `PRAGMA synchronous = FULL` against `NORMAL` and reports
 
 ## 3. Retail Finance Analytics and Local Medallion Pipeline
 
-- **Retail metrics weighted by time ([analytics.py](../src/apothecary/analytics.py)):** Integrates exact Time-Weighted Average Inventory (`TWAI`) over event timestamps (`virtual_ts_ms`, `7,200,000 ms` per 2-hour tick) alongside Gross Margin %, Inventory Turnover, decomposed `DIO` (`DIO_raw`, `DIO_fg`, `DIO_total`), `CCC`, shop and SKU `GMROI`, Fill Rates, and Lost Gross Profit.
+- **Retail metrics weighted by time ([analytics.py](../src/apothecary/analytics.py)):** Integrates exact time-weighted average inventory over event timestamps (`virtual_ts_ms`, `7,200,000 ms` per two-hour tick), plus gross margin percentage and inventory turnover. Computes raw, finished goods, and total days inventory outstanding, cash conversion cycle, shop and SKU gross margin return on inventory (GMROI), fill rates, and lost gross profit.
 - **Bronze ([medallion.py](../src/apothecary/medallion.py)):** Stores immutable `journal_entries`, `gold_postings`, `visit_events`, and `demand_events`.
 - **Silver:** Validates every Bronze visit against Pydantic v2 row contracts (`SilverVisitContract`) and routes malformed records into `silver_quarantine` without halting the pipeline.
 - **Gold and watermarks:** `rebuild_analytics()` refreshes `gold_daily_pnl`, `gold_sku_velocity`, `gold_class_telemetry`, and `medallion_watermarks` atomically inside one `BEGIN IMMEDIATE` transaction, emits `gold_sha256`, and reconciles against the General Ledger to the copper.

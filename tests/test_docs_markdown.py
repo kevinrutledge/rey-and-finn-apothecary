@@ -292,6 +292,45 @@ def test_markdown_relative_links_exist() -> None:
     assert not missing, "Broken relative Markdown links:\n" + "\n".join(missing)
 
 
+# Glued hyphen modifiers before nouns that should be unpacked into plain spoken English.
+GLUED_HYPHEN_MODIFIER_RE = re.compile(
+    r"\b(?:"
+    r"Zod-validated|content-hashed|restart-safe|demand-sized|drift-aware|"
+    r"shelf-filling|capacity-filling|cold-start|built-output|pixel-art|"
+    r"cross-discipline|domain-specific|once-used|"
+    r"\d+-(?:seed|worker|scenario|season|SKU|tab|tick|line|row|step|head|point|anchor|channel|bottle|week)"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Specialist acronyms that cause cognitive overload when 3+ are stacked in a single sentence.
+SPECIALIST_ACRONYM_RE = re.compile(
+    r"\b(?:MWAC|TWAI|DIO|CCC|GMROI|MNL|BOM|MRP|COGS|PSI|ECE|TTD|GP/V|EWMA)\b"
+)
+
+
+def test_markdown_avoids_glued_hyphens_and_stacked_acronyms() -> None:
+    """Keep docs in plain spoken engineering English without glued hyphen modifiers or alphabet soup."""
+    violations: list[str] = []
+    for path in LAYOUT_DOCS:
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8")
+        for line_no, raw_line in iter_non_code_lines(text):
+            stripped = raw_line.strip()
+            if not stripped or (stripped.startswith("|") and stripped.endswith("|")):
+                continue
+            cleaned = strip_inline_code_outside_math(raw_line)
+            for match in GLUED_HYPHEN_MODIFIER_RE.finditer(cleaned):
+                violations.append(f"{rel}:{line_no}: unpack glued hyphen modifier {match.group(0)!r}")
+            for sentence in re.split(r"(?<=[.!?])\s+", raw_line):
+                acronyms = set(SPECIALIST_ACRONYM_RE.findall(sentence))
+                if len(acronyms) >= 3:
+                    violations.append(
+                        f"{rel}:{line_no}: stacked specialist acronyms ({', '.join(sorted(acronyms))}) in one sentence"
+                    )
+    assert not violations, "Prose readability violations:\n" + "\n".join(violations)
+
+
 def test_markdown_figures_are_centered_with_captions() -> None:
     """Require non-badge figures in README and docs to be centered with alt, width, and caption."""
     violations: list[str] = []
