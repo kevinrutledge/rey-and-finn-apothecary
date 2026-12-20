@@ -18,14 +18,14 @@ Each potion recipe sits on the integer 100 ml simplex across four liquid channel
 To isolate preference discovery, calibration, and pricing from inventory plumbing, all learned policies and the oracle share `SharedInventoryController`:
 
 - **Bottling:** Newsvendor `(s, S)` targets sized to trailing velocity over eight ticks.
-- **Procurement:** BOM MRP barrel orders across the four liquid channels.
+- **Procurement:** Bill of materials barrel orders across the four liquid channels.
 - **CapEx:** Storage expansion only when demand targets exceed `85%` of shelf capacity.
 - **Clearance:** Markdowns to `24g` (with brewing halted until `<= 2` bottles remain) before SKU retirement.
 
 Seven policies compete across seeds `0..4`. Every adaptive learner filters stockout censoring (`in_stock == False`) and includes MNL walkout negatives:
 
 1. **`static_heuristic` (lower bound):** Keeps prices fixed at `62g`, never rotates SKUs, and restocks all four channels evenly.
-2. **`analytics_heuristic` (Operations Research baseline):** Uses pure data analytics with no ML libraries, combining `+/-4g` hill climbing on gross profit per visit (GP/V), fast and slow EWMA drift tracking, clearance markdowns, slot protection for top sellers, and three simplex search modes (barycenter weighted by sales, `+/-15 ml` coordinate steps, and a barycentric lattice probe of 27 points).
+2. **`analytics_heuristic` (Operations Research baseline):** Uses pure data analytics with no ML libraries, combining `+/-4g` hill climbing on gross profit per visit, fast and slow exponentially weighted moving averages for drift tracking, clearance markdowns, slot protection for top sellers, and three simplex search modes (barycenter weighted by sales, `+/-15 ml` coordinate steps, and a barycentric lattice probe of 27 points).
 3. **`classical_glm_ts`:** Fits a discounted Laplace logistic bandit per class over 15 barycentric $`L_1`$-RBF simplex anchors (four vertices, six edge midpoints, four face centroids, and one center, $`\sigma = 55\text{ ml}`$). Projects price weights to stay nonpositive, samples weights via Thompson Sampling, retires the slot with the smallest marginal contribution, and resets class posteriors on Page-Hinkley drift alarms.
 4. **`classical_gbdt_ucb`:** Trains a `HistGradientBoostingClassifier` with recency weights and `monotonic_cst = -1` on price to prevent pricing distortion at flat tree leaves, purges class buffers on ADWIN drift alarms, and explores the simplex via UCB weighted by inverse sample density.
 5. **`neural_naive` (plasticity ablation):** Trains `ContinualEntityEnsembleNet` (`LayerNorm`, `GELU`, class entity embeddings, five bootstrapped heads) online with `AdamW` over a uniform FIFO replay buffer and no plasticity controls.
