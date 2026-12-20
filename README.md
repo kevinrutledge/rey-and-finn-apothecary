@@ -118,7 +118,7 @@ From `uv run apothecary benchmark --results-dir results --seeds 5 --epochs 28` (
 | `linear_logistic` | 0.834 (0.818 to 0.851) | 0.004 | 0.839 | 151,154g (136,305g to 166,003g) | 227,638g (207,044g to 248,233g) |
 | `pytorch_mlp` | 0.864 (0.848 to 0.880) | 0.003 | 0.852 | 163,769g (118,227g to 209,311g) | 237,567g (207,576g to 267,559g) |
 
-## Verify Everything Locally (~20s)
+## Verify Everything Locally
 
 ```bash
 uv sync

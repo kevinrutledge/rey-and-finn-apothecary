@@ -308,6 +308,13 @@ SPECIALIST_ACRONYM_RE = re.compile(
     r"\b(?:MWAC|TWAI|DIO|CCC|GMROI|MNL|BOM|MRP|COGS|PSI|ECE|TTD|GP/V|EWMA)\b"
 )
 
+# Parenthetical wall-clock duration estimates on setup/CLI docs like "(~20s)" or "(takes ~2 min)".
+DOC_DURATION_ETA_RE = re.compile(
+    r"\(\s*(?:(?:takes?|about|approx\.?|under|around)\s+)?(?:~\s*)?"
+    r"\d{1,3}(?:\.\d+)?(?:\s*(?:-|\u2013|to)\s*\d{1,3}(?:\.\d+)?)?\s*"
+    r"(?:s|sec|secs|second|seconds|min|mins|minute|minutes|hr|hrs|hour|hours)\s*\)"
+)
+
 
 def test_markdown_avoids_glued_hyphens_and_stacked_acronyms() -> None:
     """Keep docs in plain spoken engineering English without glued hyphen modifiers or alphabet soup."""
@@ -322,6 +329,10 @@ def test_markdown_avoids_glued_hyphens_and_stacked_acronyms() -> None:
             cleaned = strip_inline_code_outside_math(raw_line)
             for match in GLUED_HYPHEN_MODIFIER_RE.finditer(cleaned):
                 violations.append(f"{rel}:{line_no}: unpack glued hyphen modifier {match.group(0)!r}")
+            for match in DOC_DURATION_ETA_RE.finditer(cleaned):
+                violations.append(
+                    f"{rel}:{line_no}: remove wall-clock duration ETA {match.group(0)!r} from instructions"
+                )
             for sentence in re.split(r"(?<=[.!?])\s+", raw_line):
                 acronyms = set(SPECIALIST_ACRONYM_RE.findall(sentence))
                 if len(acronyms) >= 3:
